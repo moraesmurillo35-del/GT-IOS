@@ -1,0 +1,53 @@
+name: Build GT3 and GT4 IPA
+on:
+  push:
+    paths:
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [GT3, GT4]
+    steps:
+      - name: Resolve latest stable release
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="matt-pulsipher/${{ matrix.game }}-revisited"
+          tag=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "Building $repo $tag"
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.source.outputs.repo }}
+          ref: ${{ steps.source.outputs.tag }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_OSX_ARCHITECTURES=arm64
+      - name: Build unsigned app
+        run: |
+          target=$(echo "${{ matrix.game }}r" | tr '[:upper:]' '[:lower:]')
+          cmake --build build-ios --config Release --target "$target" -- -quiet CODE_SIGNING_ALLOWED=NO
+      - name: Package IPA
+        run: |
+          target=$(echo "${{ matrix.game }}r" | tr '[:upper:]' '[:lower:]')
+          app=$(find build-ios -type d -iname "$target.app" -print -quit)
+          test -n "$app"
+          test -f "$app/Info.plist"
+          mkdir -p Payload
+          ditto "$app" "Payload/$(basename "$app")"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist"
+          ditto -c -k --keepParent Payload "${{ matrix.game }}-Revisited-${{ steps.source.outputs.tag }}.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.game }}-Revisited-${{ steps.source.outputs.tag }}-IPA
+          path: '*.ipa'
+          if-no-files-found: error
