@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +31,7 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - name: Configure
-        run: cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_OSX_ARCHITECTURES=arm64
+        run: cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_OSX_ARCHITECTURES=arm64
       - name: Build unsigned app
         run: |
           target=$(echo "${{ matrix.game }}r" | tr '[:upper:]' '[:lower:]')
@@ -42,6 +42,8 @@ jobs:
           app=$(find build-ios -type d -iname "$target.app" -print -quit)
           test -n "$app"
           test -f "$app/Info.plist"
+          exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          lipo -verify_arch arm64 "$app/$exe"
           mkdir -p Payload
           ditto "$app" "Payload/$(basename "$app")"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist"
