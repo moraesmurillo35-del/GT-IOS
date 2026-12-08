@@ -43,11 +43,13 @@ jobs:
           test -n "$app"
           test -f "$app/Info.plist"
           exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
-          lipo -verify_arch arm64 "$app/$exe"
+          lipo "$app/$exe" -verify_arch arm64
+          lipo "$app/$exe" -archs
           mkdir -p Payload
           ditto "$app" "Payload/$(basename "$app")"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist"
           ditto -c -k --keepParent Payload "${{ matrix.game }}-Revisited-${{ steps.source.outputs.tag }}.ipa"
+          unzip -t "${{ matrix.game }}-Revisited-${{ steps.source.outputs.tag }}.ipa"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.game }}-Revisited-${{ steps.source.outputs.tag }}-IPA
