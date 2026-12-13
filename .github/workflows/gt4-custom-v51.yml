@@ -1,9 +1,9 @@
 name: GT4 Revisited Custom Edition V5.1
-true:
+on:
   push:
     paths:
     - .github/workflows/gt4-custom-v51.yml
-  workflow_dispatch: null
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
