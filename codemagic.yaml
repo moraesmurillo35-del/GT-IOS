@@ -1,7 +1,7 @@
 workflows:
   gt3-revisited-ios:
     name: Build GT3 Revisited Custom iOS (v0.9.6)
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m1
     max_build_duration: 60
     environment:
       xcode: latest
